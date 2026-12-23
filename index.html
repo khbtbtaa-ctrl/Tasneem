@@ -8,23 +8,23 @@
 <style>
 :root{--a:#2563b8;--soft:#eaf1fb;--bg:#f5f5f4;--card:#fff;--ink:#27221e;--mute:#7b736c;--line:#e8e5e2}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:13px/1.6 Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:66px}
+body{font:16px/1.6 Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:66px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 nav{position:fixed;bottom:0;right:0;left:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:5;overflow-x:auto}
-nav button{flex:1;min-width:58px;border:0;background:none;color:var(--mute);padding:8px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button{flex:1;min-width:58px;border:0;background:none;color:var(--mute);padding:8px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--a);background:var(--soft);font-weight:700}
-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav b{display:none}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between}
 main{padding:14px;max-width:1150px;margin:auto}
-@media(min-width:820px){body{padding:0 180px 0 0}nav{top:0;left:auto;width:180px;flex-direction:column;border:0;border-left:1px solid var(--line);padding:12px 8px;gap:2px}nav button{flex:0;flex-direction:row;gap:10px;font-size:13px;padding:9px 10px;border-radius:8px}nav b{display:block;font-size:14px;padding:2px 10px 14px}.pos{grid-template-columns:1fr 290px}}
-h2{font-size:13px;margin-bottom:8px}
+@media(min-width:820px){body{padding:0 200px 0 0}nav{top:0;left:auto;width:200px;flex-direction:column;border:0;border-left:1px solid var(--line);padding:12px 8px;gap:2px}nav button{flex:0;flex-direction:row;gap:10px;font-size:16px;padding:9px 10px;border-radius:8px}nav b{display:block;font-size:14px;padding:2px 10px 14px}.pos{grid-template-columns:1fr 290px}}
+h2{font-size:17px;margin-bottom:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-bottom:10px}
 .grid .card{margin:0;text-align:right}
-.num{font-size:20px;font-weight:700}
-.mute{color:var(--mute);font-size:12px}
+.num{font-size:26px;font-weight:700}
+.mute{color:var(--mute);font-size:14px}
 .pos{display:grid;gap:12px;align-items:start}
 .btn{background:var(--a);border:1px solid var(--a);color:#fff;border-radius:7px;padding:6px 14px}
 .alt{background:var(--card);color:var(--ink);border-color:var(--line)}
@@ -40,11 +40,18 @@ form.card{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
 .item:active{transform:scale(.96);border-color:var(--a)}
 .q{width:24px;height:24px;border:1px solid var(--line);background:none;border-radius:6px}
 .bar{height:6px;background:var(--a);border-radius:4px;transition:width .4s}
-.tag{font-size:11px;background:var(--soft);color:var(--a);border-radius:20px;padding:1px 9px}
+.tag{font-size:13px;background:var(--soft);color:var(--a);border-radius:20px;padding:1px 9px}
 #toast{position:fixed;bottom:74px;left:14px;background:var(--ink);color:#fff;border-radius:7px;padding:7px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #print{display:none}
-@media print{body{padding:0;background:#fff}nav,header,main,#toast{display:none}#print{display:block;width:72mm;font-size:12px}}
+@media print{body{padding:0;background:#fff;font-size:12px}nav,header,main,#toast{display:none}#print{display:block;width:72mm;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ic{width:38px;height:38px;border-radius:10px;background:var(--soft);color:var(--a);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.item{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:118px}
+.chart{display:flex;gap:8px;align-items:flex-end;height:170px;text-align:center;font-size:13px;color:var(--mute)}
+.chart>div{flex:1}.chart i{display:block;background:var(--a);border-radius:5px 5px 0 0;min-height:3px;animation:up .5s ease-out;transform-origin:bottom}
+@keyframes up{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.chart i{animation:none}}
 </style>
 </head>
 <body>
@@ -79,6 +86,14 @@ const pages = {
 let page = 'home', cat = 'الكل', filter = 'الكل', cart = {}, type = 'في المحل', note = '', range = 1;
 
 const form = (id, fields, label) => `<form class="card" data-form="${id}">${fields.map(([n, p, t]) => `<input name="${n}" placeholder="${p}" aria-label="${p}" type="${t || 'text'}" ${t ? 'min="0" step="any"' : ''} required>`).join('')}<button class="btn">${label}</button></form>`;
+const icon = d => `<span class="ic"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`;
+const P = { print:'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z', mouse:'M12 3a6 6 0 016 6v6a6 6 0 01-12 0V9a6 6 0 016-6zM12 7v4', key:'M3 6h18v12H3zM7 10h.01M12 10h.01M17 10h.01M8 14h8', usb:'M8 9h8v12H8zM10 9V3h4v6', head:'M4 14v-2a8 8 0 0116 0v2M4 14h4v6H4zM16 14h4v6h-4z', box:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9' };
+const itemIcon = m => icon(/طباعة|تصوير/.test(m.n) ? P.print : /ماوس/.test(m.n) ? P.mouse : /كيبورد/.test(m.n) ? P.key : /فلاش/.test(m.n) ? P.usb : /سماع/.test(m.n) ? P.head : P.box);
+function week() {
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return [d, db.orders.filter(o => o.s !== 'ملغي' && new Date(o.id).toDateString() === d.toDateString()).reduce((n, o) => n + total(o.items), 0)]; });
+  const max = Math.max(1, ...days.map(d => d[1]));
+  return `<div class="card"><h2>مبيعات آخر ٧ أيام بالجنيه</h2><div class="chart">${days.map(([d, n]) => `<div>${Math.round(n * 100) / 100}<i style="height:${n / max * 110}px"></i>${d.toLocaleDateString('ar-EG', { weekday:'short' })}</div>`).join('')}</div></div>`;
+}
 const empty = t => `<div class="card mute">${t}</div>`;
 const cartItems = () => db.menu.filter(m => cart[m.id]).map(m => ({ n:m.n, p:m.p, q:cart[m.id] }));
 const total = items => items.reduce((s, i) => s + i.p * i.q, 0);
@@ -94,7 +109,8 @@ const views = {
     const best = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const low = db.stock.filter(s => s.q <= s.min);
     return `<div class="tabs"><button class="btn" data-act="report" data-v="0">طباعة تقرير النهارده</button><button class="btn alt" data-act="report" data-v="1">تقرير امبارح</button></div><div class="tabs">${[[1,'النهارده'],[7,'آخر ٧ أيام'],[30,'آخر ٣٠ يوم']].map(([v, l]) => `<button class="btn alt ${range === v ? 'on' : ''}" data-act="range" data-v="${v}">${l}</button>`).join('')}</div>
-<div class="grid">${[['المبيعات', money(sales)], ['عدد الطلبات', os.length], ['متوسط الطلب', money(os.length ? sales / os.length : 0)], ['المصروفات', money(spent)], ['المبيعات بعد المصروفات', money(sales - spent)]].map(k => `<div class="card"><div class="mute">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('')}</div>
+<div class="grid">${[['المبيعات', money(sales)], ['عدد الطلبات', os.length], ['متوسط الطلب', money(os.length ? sales / os.length : 0)], ['المصروفات', money(spent)], ['المبيعات بعد المصروفات', money(sales - spent)]].map((k, i) => `<div class="card">${icon([pages.costs[1], pages.orders[1], pages.home[1], pages.fixes[1], pages.stock[1]][i])}<div class="mute">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('')}</div>
+${week()}
 <div class="card"><h2>الأكثر مبيعًا</h2>${best.map(([n, q]) => `<div class="row"><span>${esc(n)}</span><span>${q}</span></div><div class="bar" style="width:${q / best[0][1] * 100}%"></div>`).join('') || '<p class="mute">لسه مفيش مبيعات. سجّل أول طلب من الكاشير.</p>'}</div>
 <div class="card"><h2>نواقص المخزون</h2>${low.map(s => `<div class="row line"><span>${esc(s.n)}</span><span class="tag">باقي ${s.q}</span></div>`).join('') || '<p class="mute">مفيش نواقص.</p>'}</div>`;
   },
@@ -103,7 +119,7 @@ const views = {
     const items = cartItems();
     return `<div class="pos"><div>
 <div class="tabs">${cats.map(c => `<button class="btn alt ${cat === c ? 'on' : ''}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-<div class="grid">${db.menu.filter(m => cat === 'الكل' || m.c === cat).map(m => `<button class="card item" data-act="add" data-id="${m.id}"><div>${esc(m.n)}</div><b>${money(m.p)}</b></button>`).join('')}</div></div>
+<div class="grid">${db.menu.filter(m => cat === 'الكل' || m.c === cat).map(m => `<button class="card item" data-act="add" data-id="${m.id}">${itemIcon(m)}<div>${esc(m.n)}</div><b>${money(m.p)}</b></button>`).join('')}</div></div>
 <div class="card"><h2>الفاتورة</h2>
 <div class="tabs">${['في المحل','توصيل'].map(t => `<button class="btn alt ${type === t ? 'on' : ''}" data-act="type" data-v="${t}">${t}</button>`).join('')}</div>
 <input id="note" placeholder="اسم العميل ورقمه (اختياري)" value="${esc(note)}">
