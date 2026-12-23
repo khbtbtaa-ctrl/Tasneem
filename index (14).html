@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسنيم لخدمات الكمبيوتر واللاب توب</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#2563b8;--soft:#eaf1fb;--bg:#f5f5f4;--card:#fff;--ink:#27221e;--mute:#7b736c;--line:#e8e5e2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.6 Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:66px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+nav{position:fixed;bottom:0;right:0;left:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:5;overflow-x:auto}
+nav button{flex:1;min-width:58px;border:0;background:none;color:var(--mute);padding:8px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--a);background:var(--soft);font-weight:700}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav b{display:none}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between}
+main{padding:14px;max-width:1150px;margin:auto}
+@media(min-width:820px){body{padding:0 180px 0 0}nav{top:0;left:auto;width:180px;flex-direction:column;border:0;border-left:1px solid var(--line);padding:12px 8px;gap:2px}nav button{flex:0;flex-direction:row;gap:10px;font-size:13px;padding:9px 10px;border-radius:8px}nav b{display:block;font-size:14px;padding:2px 10px 14px}.pos{grid-template-columns:1fr 290px}}
+h2{font-size:13px;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-bottom:10px}
+.grid .card{margin:0;text-align:right}
+.num{font-size:20px;font-weight:700}
+.mute{color:var(--mute);font-size:12px}
+.pos{display:grid;gap:12px;align-items:start}
+.btn{background:var(--a);border:1px solid var(--a);color:#fff;border-radius:7px;padding:6px 14px}
+.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+.alt.on{border-color:var(--a);color:var(--a);background:var(--soft)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.line{padding:7px 0;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.tabs button{white-space:nowrap}
+input,select{border:1px solid var(--line);border-radius:7px;background:var(--card);padding:6px 9px;width:100%;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--a)}
+form.card{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.item{border:1px solid var(--line);transition:transform .1s,border-color .15s}
+.item:active{transform:scale(.96);border-color:var(--a)}
+.q{width:24px;height:24px;border:1px solid var(--line);background:none;border-radius:6px}
+.bar{height:6px;background:var(--a);border-radius:4px;transition:width .4s}
+.tag{font-size:11px;background:var(--soft);color:var(--a);border-radius:20px;padding:1px 9px}
+#toast{position:fixed;bottom:74px;left:14px;background:var(--ink);color:#fff;border-radius:7px;padding:7px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#print{display:none}
+@media print{body{padding:0;background:#fff}nav,header,main,#toast{display:none}#print{display:block;width:72mm;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<header><b id="title"></b><span class="mute" id="date"></span></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'tasneem_sys';
+let db = { name:'تسنيم', menu:[
+  {id:1,n:'طباعة ورقة',c:'طباعة وتصوير',p:0.75},{id:2,n:'تصوير ورقة',c:'طباعة وتصوير',p:1},{id:3,n:'طباعة ألوان',c:'طباعة وتصوير',p:5},
+  {id:4,n:'ماوس',c:'إكسسوارات',p:100},{id:5,n:'كيبورد',c:'إكسسوارات',p:180},{id:6,n:'فلاشة 32 جيجا',c:'إكسسوارات',p:150},{id:7,n:'سماعة',c:'إكسسوارات',p:120}
+], orders:[], stock:[], costs:[], fixes:[] };
+try { db = JSON.parse(localStorage.getItem(KEY)) || db; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('المتصفح مش بيحفظ البيانات'); } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const money = n => (Math.round(n * 100) / 100).toLocaleString('en') + ' ج';
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(t.x); t.x = setTimeout(() => t.style.opacity = 0, 1800); }
+
+const pages = {
+  home:['الإحصائيات','M4 20V10M10 20V4M16 20v-7M21 20H3'],
+  pos:['الكاشير','M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01'],
+  orders:['الطلبات','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
+  menu:['الأصناف','M5 4h14v16H5zM9 9h6M9 13h6'],
+  fixes:['الصيانة','M14 6a4 4 0 00-5 5l-6 6 4 4 6-6a4 4 0 005-5l-3 3-3-1-1-3z'],
+  stock:['المخزون','M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'],
+  costs:['المصروفات','M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6'],
+  settings:['الإعدادات','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4']
+};
+let page = 'home', cat = 'الكل', filter = 'الكل', cart = {}, type = 'في المحل', note = '', range = 1;
+
+const form = (id, fields, label) => `<form class="card" data-form="${id}">${fields.map(([n, p, t]) => `<input name="${n}" placeholder="${p}" aria-label="${p}" type="${t || 'text'}" ${t ? 'min="0" step="any"' : ''} required>`).join('')}<button class="btn">${label}</button></form>`;
+const empty = t => `<div class="card mute">${t}</div>`;
+const cartItems = () => db.menu.filter(m => cart[m.id]).map(m => ({ n:m.n, p:m.p, q:cart[m.id] }));
+const total = items => items.reduce((s, i) => s + i.p * i.q, 0);
+const del = (list, id) => `<button class="btn alt" data-act="del" data-list="${list}" data-id="${id}">حذف</button>`;
+
+const views = {
+  home() {
+    const from = new Date(); from.setHours(0,0,0,0); from.setDate(from.getDate() - range + 1);
+    const os = db.orders.filter(o => o.id >= from && o.s !== 'ملغي');
+    const sales = os.reduce((s, o) => s + total(o.items), 0);
+    const spent = db.costs.filter(c => c.id >= from).reduce((s, c) => s + c.v, 0);
+    const top = {}; os.forEach(o => o.items.forEach(i => top[i.n] = (top[i.n] || 0) + i.q));
+    const best = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const low = db.stock.filter(s => s.q <= s.min);
+    return `<div class="tabs"><button class="btn" data-act="report" data-v="0">طباعة تقرير النهارده</button><button class="btn alt" data-act="report" data-v="1">تقرير امبارح</button></div><div class="tabs">${[[1,'النهارده'],[7,'آخر ٧ أيام'],[30,'آخر ٣٠ يوم']].map(([v, l]) => `<button class="btn alt ${range === v ? 'on' : ''}" data-act="range" data-v="${v}">${l}</button>`).join('')}</div>
+<div class="grid">${[['المبيعات', money(sales)], ['عدد الطلبات', os.length], ['متوسط الطلب', money(os.length ? sales / os.length : 0)], ['المصروفات', money(spent)], ['المبيعات بعد المصروفات', money(sales - spent)]].map(k => `<div class="card"><div class="mute">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('')}</div>
+<div class="card"><h2>الأكثر مبيعًا</h2>${best.map(([n, q]) => `<div class="row"><span>${esc(n)}</span><span>${q}</span></div><div class="bar" style="width:${q / best[0][1] * 100}%"></div>`).join('') || '<p class="mute">لسه مفيش مبيعات. سجّل أول طلب من الكاشير.</p>'}</div>
+<div class="card"><h2>نواقص المخزون</h2>${low.map(s => `<div class="row line"><span>${esc(s.n)}</span><span class="tag">باقي ${s.q}</span></div>`).join('') || '<p class="mute">مفيش نواقص.</p>'}</div>`;
+  },
+  pos() {
+    const cats = ['الكل', ...new Set(db.menu.map(m => m.c))];
+    const items = cartItems();
+    return `<div class="pos"><div>
+<div class="tabs">${cats.map(c => `<button class="btn alt ${cat === c ? 'on' : ''}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+<div class="grid">${db.menu.filter(m => cat === 'الكل' || m.c === cat).map(m => `<button class="card item" data-act="add" data-id="${m.id}"><div>${esc(m.n)}</div><b>${money(m.p)}</b></button>`).join('')}</div></div>
+<div class="card"><h2>الفاتورة</h2>
+<div class="tabs">${['في المحل','توصيل'].map(t => `<button class="btn alt ${type === t ? 'on' : ''}" data-act="type" data-v="${t}">${t}</button>`).join('')}</div>
+<input id="note" placeholder="اسم العميل ورقمه (اختياري)" value="${esc(note)}">
+${db.menu.filter(m => cart[m.id]).map(m => `<div class="row line"><span>${esc(m.n)}</span><span><button class="q" data-act="add" data-id="${m.id}" aria-label="زود">+</button> <button data-act="qty" data-id="${m.id}" class="btn alt" aria-label="اكتب الكمية">${cart[m.id]}</button> <button class="q" data-act="sub" data-id="${m.id}" aria-label="قلل">−</button></span></div>`).join('') || '<p class="mute line">دوس على صنف عشان يتضاف.</p>'}
+<div class="row line"><b>الإجمالي</b><b>${money(total(items))}</b></div>
+<button class="btn" data-act="checkout" style="width:100%;margin-top:10px">تأكيد الطلب</button></div></div>`;
+  },
+  orders() {
+    const list = db.orders.filter(o => filter === 'الكل' || o.s === filter);
+    return `<div class="tabs">${['الكل','شغال','جاهز','اتسلم','ملغي'].map(s => `<button class="btn alt ${filter === s ? 'on' : ''}" data-act="filter" data-v="${s}">${s}</button>`).join('')}</div>` + (list.map(o => `<div class="card"><div class="row"><b>طلب ${o.no} · ${o.type}</b><span class="tag">${o.s}</span></div>
+<div class="mute">${new Date(o.id).toLocaleString('ar-EG')} ${esc(o.note)}</div>
+<div class="line">${o.items.map(i => `${i.q} × ${esc(i.n)}`).join('، ')}</div>
+<div class="row" style="margin-top:8px"><b>${money(total(o.items))}</b><span>
+${o.s === 'شغال' ? `<button class="btn" data-act="status" data-id="${o.id}" data-v="جاهز">جاهز</button>` : ''}
+${o.s === 'جاهز' ? `<button class="btn" data-act="status" data-id="${o.id}" data-v="اتسلم">اتسلم</button>` : ''}
+<button class="btn alt" data-act="print" data-id="${o.id}">طباعة</button>
+${o.s !== 'ملغي' ? `<button class="btn alt" data-act="status" data-id="${o.id}" data-v="ملغي">إلغاء</button>` : ''}</span></div></div>`).join('') || empty('مفيش طلبات هنا.'));
+  },
+  menu() {
+    return form('menu', [['n','اسم الصنف'],['c','القسم'],['p','السعر','number']], 'إضافة صنف') +
+      (db.menu.map(m => `<div class="card row"><span>${esc(m.n)} <span class="mute">${esc(m.c)}</span></span><span><b>${money(m.p)}</b> <button class="btn alt" data-act="price" data-id="${m.id}">تعديل السعر</button> ${del('menu', m.id)}</span></div>`).join('') || empty('ضيف أول صنف أو خدمة.'));
+  },
+  fixes() {
+    return form('fixes', [['client','اسم العميل'],['phone','رقم الموبايل'],['device','الجهاز'],['problem','العطل'],['p','التكلفة','number']], 'استلام جهاز') +
+      (db.fixes.map(f => `<div class="card"><div class="row"><b>${esc(f.client)} · ${esc(f.device)}</b><span class="tag">${f.s || 'تحت الصيانة'}</span></div>
+<div class="mute">${esc(f.phone)} · ${new Date(f.id).toLocaleDateString('ar-EG')}</div><div class="line">${esc(f.problem)}</div>
+<div class="row" style="margin-top:8px"><b>${money(f.p)}</b><span>${!f.s ? `<button class="btn" data-act="fix" data-id="${f.id}" data-v="جاهز">جاهز</button>` : ''}${f.s === 'جاهز' ? `<button class="btn" data-act="fix" data-id="${f.id}" data-v="اتسلم">اتسلم واتدفع</button>` : ''} <a class="btn alt" style="text-decoration:none" target="_blank" href="https://wa.me/2${encodeURIComponent(f.phone)}">واتساب</a> ${del('fixes', f.id)}</span></div></div>`).join('') || empty('مفيش أجهزة مستلمة.'));
+  },
+  stock() {
+    return form('stock', [['n','الصنف (بنفس اسمه في الأصناف)'],['q','الكمية','number'],['min','حد التنبيه','number']], 'إضافة للمخزون') +
+      (db.stock.map(s => `<div class="card row"><span>${esc(s.n)} ${s.q <= s.min ? '<span class="tag">ناقص</span>' : ''}</span><span><button class="q" data-act="stock" data-id="${s.id}" data-v="1">+</button> ${s.q} <button class="q" data-act="stock" data-id="${s.id}" data-v="-1">−</button> ${del('stock', s.id)}</span></div>`).join('') || empty('ضيف الصنف وكميته وحد التنبيه.'));
+  },
+  costs() {
+    return form('costs', [['n','بند المصروف'],['v','المبلغ','number']], 'تسجيل مصروف') +
+      (db.costs.map(c => `<div class="card row"><span>${esc(c.n)} <span class="mute">${new Date(c.id).toLocaleDateString('ar-EG')}</span></span><span><b>${money(c.v)}</b> ${del('costs', c.id)}</span></div>`).join('') || empty('مفيش مصروفات متسجلة.'));
+  },
+  settings() {
+    return form('name', [['name','اسم المكان']], 'حفظ الاسم') + `<div class="card"><h2>النسخ الاحتياطي</h2><div class="row" style="justify-content:flex-start"><button class="btn" data-act="backup">تنزيل نسخة</button><label class="mute">استرجاع نسخة <input type="file" id="file" accept=".json"></label></div></div>`;
+  }
+};
+
+function render() {
+  $('#nav').innerHTML = `<b>${esc(db.name)}</b>` + Object.entries(pages).map(([k, [l, d]]) => `<button class="${page === k ? 'on' : ''}" data-act="go" data-v="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${l}</button>`).join('');
+  $('#title').textContent = pages[page][0];
+  $('#date').textContent = new Date().toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' });
+  $('#app').innerHTML = views[page]();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const { act, v, list } = b.dataset, id = +b.dataset.id;
+  if (act === 'go') { page = v; scrollTo(0, 0); }
+  if (act === 'range') range = +v;
+  if (act === 'cat') cat = v;
+  if (act === 'type') type = v;
+  if (act === 'filter') filter = v;
+  if (act === 'add') cart[id] = (cart[id] || 0) + 1;
+  if (act === 'sub' && !--cart[id]) delete cart[id];
+  if (act === 'qty') { const q = Math.floor(+prompt('الكمية', cart[id])); if (q > 0) cart[id] = q; }
+  if (act === 'fix') {
+    const f = db.fixes.find(x => x.id === id); f.s = v;
+    if (v === 'اتسلم') db.orders.unshift({ id:Date.now(), no:db.orders.length + 1, type:'صيانة', note:f.client, items:[{ n:'صيانة ' + f.device, p:f.p, q:1 }], s:'اتسلم' });
+    save();
+  }
+  if (act === 'checkout') {
+    const items = cartItems(); if (!items.length) return toast('الفاتورة فاضية');
+    db.orders.unshift({ id:Date.now(), no:db.orders.length + 1, type, note, items, s:'شغال' });
+    items.forEach(i => { const k = db.stock.find(x => x.n === i.n); if (k) k.q = Math.max(0, k.q - i.q); });
+    cart = {}; note = ''; save(); toast('الطلب اتسجل');
+  }
+  if (act === 'status') { db.orders.find(o => o.id === id).s = v; save(); }
+  if (act === 'del') { if (!confirm('تأكيد الحذف؟')) return; db[list] = db[list].filter(x => x.id !== id); delete cart[id]; save(); }
+  if (act === 'price') { const m = db.menu.find(x => x.id === id), p = +prompt('السعر الجديد', m.p); if (p > 0) { m.p = p; save(); } }
+  if (act === 'stock') { const s = db.stock.find(x => x.id === id); s.q = Math.max(0, s.q + +v); save(); }
+  if (act === 'print') {
+    const o = db.orders.find(x => x.id === id);
+    $('#print').innerHTML = `<h3>${esc(db.name)}</h3><p>طلب ${o.no} · ${o.type} ${esc(o.note)}</p><hr>${o.items.map(i => `<p>${i.q} × ${esc(i.n)} = ${money(i.p * i.q)}</p>`).join('')}<hr><b>الإجمالي ${money(total(o.items))}</b>`;
+    return window.print();
+  }
+  if (act === 'report') {
+    const a = new Date(); a.setHours(0,0,0,0); a.setDate(a.getDate() - +v);
+    const z = new Date(a); z.setDate(z.getDate() + 1);
+    const inDay = x => x.id >= a && x.id < z;
+    const os = db.orders.filter(o => inDay(o) && o.s !== 'ملغي').reverse();
+    const sales = os.reduce((n, o) => n + total(o.items), 0);
+    const spent = db.costs.filter(inDay).reduce((n, c) => n + c.v, 0);
+    $('#print').innerHTML = `<h3>${esc(db.name)}: تقرير يوم ${a.toLocaleDateString('ar-EG')}</h3><p>من ١٢ بالليل لـ ١٢ بالليل</p><hr><p>عدد الطلبات: ${os.length}</p><p>المبيعات: ${money(sales)}</p><p>المصروفات: ${money(spent)}</p><p><b>الصافي بعد المصروفات: ${money(sales - spent)}</b></p><hr>${os.map(o => `<p>طلب ${o.no}، ${new Date(o.id).toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' })}<br>${o.items.map(i => `${i.q} × ${esc(i.n)}`).join('، ')}<br><b>${money(total(o.items))}</b></p>`).join('') || '<p>مفيش طلبات.</p>'}`;
+    return window.print();
+  }
+  if (act === 'backup') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type:'application/json' }));
+    a.download = 'backup.json'; return a.click();
+  }
+  render();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const id = e.target.dataset.form, d = Object.fromEntries(new FormData(e.target));
+  ['p','q','min','v'].forEach(k => { if (k in d) d[k] = +d[k]; });
+  if (id === 'name') db.name = d.name; else db[id].unshift({ id:Date.now(), ...d });
+  save(); render(); toast('اتحفظ');
+});
+document.addEventListener('input', e => { if (e.target.id === 'note') note = e.target.value; });
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'file') return;
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(d.menu) || !Array.isArray(d.orders)) throw 0;
+    if (!confirm('النسخة دي هتحل محل البيانات الحالية، تمام؟')) return;
+    db = d; cart = {}; save(); render(); toast('النسخة رجعت');
+  } catch (x) { toast('الملف ده مش نسخة احتياطية صحيحة'); }
+});
+render();
+</script>
+</body>
+</html>
