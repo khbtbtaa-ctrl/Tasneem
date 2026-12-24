@@ -156,7 +156,7 @@ const del = (list, id) => `<button class="btn alt" data-act="del" data-list="${l
 function invoice(o) {
   const d = new Date(o.id);
   return `<div class="inv"><img src="${LOGO}" alt=""><h3>${esc(db.name)} لخدمات الكمبيوتر واللاب توب</h3>
-<div class="meta"><span>فاتورة رقم ${o.no}<br>${esc(o.type)}</span><span>${d.toLocaleDateString('ar-EG')}<br>${d.toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' })}</span></div>
+<div class="meta"><span>${esc(o.type)}</span><span>${d.toLocaleDateString('ar-EG')}<br>${d.toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' })}</span></div>
 ${o.note ? `<div>العميل: <b>${esc(o.note)}</b></div>` : ''}
 <table><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>المبلغ</th></tr>${o.items.map(i => `<tr><td>${esc(i.n)}</td><td>${i.q}</td><td>${money(i.p)}</td><td>${money(i.p * i.q)}</td></tr>`).join('')}</table>
 <div class="sum"><span>الإجمالي</span><span>${money(total(o.items))}</span></div><p>شكرًا لزيارتكم</p></div>`;
