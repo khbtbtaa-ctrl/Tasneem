@@ -72,7 +72,8 @@ form.card{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
 .inv p{text-align:center;font-size:13px;margin-top:10px}
 .sheet .row{margin-top:10px}.sheet .row .btn{flex:1}
 @media print{#bill{display:none}#print .inv{padding:2mm;border-radius:0}#print .inv img{width:35mm}}
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:0}
+@media print{#print{padding:12mm}}
 @media print{#print{width:100%!important;font-size:17px!important}#print .inv{padding:0;border-top-width:10px}#print .inv img{width:60mm}#print .inv h3{font-size:26px}#print .inv .meta,#print .inv p{font-size:17px}#print .inv table{font-size:19px}#print .inv th,#print .inv td{padding:11px 8px}#print .inv .sum{font-size:26px;padding:14px 18px}}
 </style>
 <style>
