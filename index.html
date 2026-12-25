@@ -99,6 +99,25 @@ input,select{background:#f7f8fb}
 #total{font-size:24px;color:var(--a)}
 }
 </style>
+<style>
+nav i{display:none}
+.newsale{background:#157a3c;border-color:#157a3c;font-size:18px;padding:8px 28px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.stat{margin:0;font-size:14px}.stat small{color:var(--mute)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px}@media(max-width:450px){.duo{grid-template-columns:1fr}}.duo .card{margin:0}
+.head{border-bottom:1px solid var(--line);margin-bottom:8px}.head h2{border:0;padding:0 0 6px;margin:0}
+.more{border:0;background:none;color:var(--a);font-size:13px}
+.line-chart{width:100%}.line-chart polyline{fill:none;stroke:#27348b;stroke-width:3}.line-chart polygon{fill:#27348b1c}
+.days{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+@media screen{
+body{background:var(--bg)}
+header{background:#fff;color:var(--ink);max-width:none;padding:12px 20px;box-shadow:0 1px 3px #1d223314}header .mute{color:var(--mute)}
+.help{background:var(--soft);color:var(--ink)}
+.stat:first-child{background:#27348b;color:#fff}.stat:first-child small{color:#d6daf2}
+nav{background:#161d4f}nav button{color:#c5cae8}nav button.on{background:#3a48b0;color:#fff}
+}
+@media screen and (min-width:820px){body{padding-right:220px}nav{width:220px;overflow-y:auto}nav button{flex-shrink:0}nav i{display:block;font-style:normal;font-size:12px;color:#8991c4;padding:12px 10px 3px}nav b{background:#fff;border-radius:12px;padding:8px}}
+</style>
 </head>
 <body>
 <nav id="nav"></nav>
@@ -127,7 +146,7 @@ const money = n => (Math.round(n * 100) / 100).toLocaleString('en') + ' ج';
 function toast(m, ok) { const t = $('#toast'); t.textContent = ok ? '✓ ' + m : m; t.className = ok ? 'ok' : ''; t.style.opacity = 1; clearTimeout(t.x); t.x = setTimeout(() => t.style.opacity = 0, ok ? 3000 : 2500); }
 
 const pages = {
-  home:['حساب اليوم','M4 20V10M10 20V4M16 20v-7M21 20H3'],
+  home:['لوحة التحكم','M4 20V10M10 20V4M16 20v-7M21 20H3'],
   pos:['بيع جديد','M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01'],
   orders:['اللي اتباع','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
   menu:['الأسعار','M5 4h14v16H5zM9 9h6M9 13h6'],
@@ -136,7 +155,7 @@ const pages = {
   costs:['فلوس دفعتها','M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6'],
   settings:['الإعدادات','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4']
 };
-let extra = [], paid = '', disc = '', page = 'pos', cat = 'الكل', filter = 'الكل', cart = {}, type = 'في المحل', note = '', range = 1;
+let extra = [], paid = '', disc = '', page = 'home', cat = 'الكل', filter = 'الكل', cart = {}, type = 'في المحل', note = '', range = 1;
 
 const form = (id, fields, label) => `<form class="card" data-form="${id}">${fields.map(([n, p, t]) => `<input name="${n}" placeholder="${p}" aria-label="${p}" type="${t || 'text'}" ${t ? 'min="0" step="any"' : ''} required>`).join('')}<button class="btn">${label}</button></form>`;
 const icon = d => `<span class="ic"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`;
@@ -168,18 +187,25 @@ function showBill(o) {
 }
 const views = {
   home() {
-    const from = new Date(); from.setHours(0,0,0,0); from.setDate(from.getDate() - range + 1);
-    const os = db.orders.filter(o => o.id >= from && o.s !== 'ملغي');
-    const sales = os.reduce((s, o) => s + total(o.items), 0);
-    const spent = db.costs.filter(c => c.id >= from).reduce((s, c) => s + c.v, 0);
-    const top = {}; os.forEach(o => o.items.filter(i => i.p > 0).forEach(i => top[i.n] = (top[i.n] || 0) + i.q));
+    const day0 = n => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - n); return +d; };
+    const ok = db.orders.filter(o => o.s !== 'ملغي'), sum = l => l.reduce((n, o) => n + total(o.items), 0);
+    const month = ok.filter(o => o.id >= new Date(new Date().getFullYear(), new Date().getMonth(), 1)), today = ok.filter(o => o.id >= day0(0));
+    const low = db.stock.filter(x => x.q <= x.min), open = db.fixes.filter(x => x.s !== 'اتسلم');
+    const spent = db.costs.filter(c => c.id >= day0(0)).reduce((n, c) => n + c.v, 0);
+    const top = {}; month.forEach(o => o.items.filter(i => i.p > 0).forEach(i => top[i.n] = (top[i.n] || 0) + i.q));
     const best = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const low = db.stock.filter(s => s.q <= s.min);
-    return `${Date.now() - (db.backup || 0) > 6048e5 ? '<div class="help">بقالك أسبوع أو أكتر من غير نسخة احتياطية. نزّلها من الإعدادات.</div>' : ''}<div class="tabs"><button class="btn" data-act="report" data-v="0">طباعة تقرير النهارده</button><button class="btn alt" data-act="report" data-v="1">تقرير امبارح</button></div><div class="tabs">${[[1,'النهارده'],[7,'آخر ٧ أيام'],[30,'آخر ٣٠ يوم']].map(([v, l]) => `<button class="btn alt ${range === v ? 'on' : ''}" data-act="range" data-v="${v}">${l}</button>`).join('')}</div>
-<div class="grid">${[['بعت بكام', money(sales)], ['عدد مرات البيع', os.length], ['فلوس دفعتها', money(spent)], ['الباقي معاك', money(sales - spent)]].map((k, i) => `<div class="card">${icon([pages.costs[1], pages.orders[1], pages.home[1]][i])}<div class="mute">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('')}</div>
-${week()}
-<div class="card"><h2>الأكثر مبيعًا</h2>${best.map(([n, q]) => `<div class="row"><span>${esc(n)}</span><span>${q}</span></div><div class="bar" style="width:${q / best[0][1] * 100}%"></div>`).join('') || '<p class="mute">لسه مفيش مبيعات. سجّل أول طلب من الكاشير.</p>'}</div>
-<div class="card"><h2>نواقص المخزون</h2>${low.map(s => `<div class="row line"><span>${esc(s.n)}</span><span class="tag">باقي ${s.q}</span></div>`).join('') || '<p class="mute">مفيش نواقص.</p>'}</div>`;
+    const days = [6,5,4,3,2,1,0].map(n => [new Date(day0(n)).toLocaleDateString('ar-EG', { weekday:'short' }), sum(ok.filter(o => o.id >= day0(n) && o.id < day0(n - 1)))]);
+    const max = Math.max(1, ...days.map(d => d[1])), pts = days.map((d, i) => `${560 - i * 90},${130 - d[1] / max * 110}`).join(' ');
+    const states = {}; db.fixes.forEach(x => states[x.s] = (states[x.s] || 0) + 1);
+    const box = (title, v, body, none) => `<div class="card"><div class="row head"><h2>${title}</h2>${v ? `<button class="more" data-act="go" data-v="${v}">عرض الكل ←</button>` : ''}</div>${body || `<p class="mute">${none}</p>`}</div>`;
+    return `${Date.now() - (db.backup || 0) > 6048e5 ? '<p class="mute">بقالك أسبوع أو أكتر من غير نسخة احتياطية. نزّلها من الإعدادات.</p>' : ''}
+<div class="row" style="margin-bottom:10px"><span class="mute">نظرة على شغل المحل النهارده</span><span><button class="btn newsale" data-act="go" data-v="pos">+ بيع جديد</button> <button class="btn alt" data-act="report" data-v="0">تقرير النهارده</button> <button class="btn alt" data-act="report" data-v="1">تقرير امبارح</button></span></div>
+<div class="stats">${[['orders','طلبات الشهر', month.length, 'من أول الشهر'], ['costs','الباقي معاك', money(sum(today) - spent), 'مبيعات النهارده ناقص ' + money(spent) + ' دفعتها'], ['home','مبيعات النهارده', money(sum(today)), today.length + ' عملية بيع'], ['fixes','أجهزة في الصيانة', open.length, 'لسه متسلمتش'], ['stock','مخزون منخفض', low.length, 'محتاج تشتريه']].map(([p, t, n, m]) => `<div class="card stat">${icon(pages[p][1])}<div>${t}</div><div class="num">${n}</div><small>${m}</small></div>`).join('')}</div>
+<div class="duo">${box('اتجاه المبيعات', '', `<svg class="line-chart" viewBox="0 0 580 140"><polygon points="560,135 ${pts} 20,135"/><polyline points="${pts}"/></svg><div class="days">${days.map(d => `<span>${d[0]}</span>`).join('')}</div>`)}
+${box('الأكثر مبيعًا الشهر ده', '', best.map(([n, q]) => `<div class="row"><span>${esc(n)}</span><b>${q}</b></div><div class="bar" style="width:${q / best[0][1] * 100}%"></div>`).join(''), 'لسه مفيش مبيعات.')}
+${box('حالات الصيانة', 'fixes', Object.entries(states).map(([k, n]) => `<div class="row"><span>${esc(k)}</span><b>${n}</b></div><div class="bar" style="width:${n / db.fixes.length * 100}%"></div>`).join(''), 'مفيش أجهزة لسه.')}
+${box('أحدث الطلبات', 'orders', db.orders.slice(0, 5).map(o => `<div class="row line"><span><b>${esc(o.note || o.items[0].n)}</b><br><small class="mute">${new Date(o.id).toLocaleDateString('ar-EG')}</small></span><span>${money(total(o.items))} <span class="tag">${esc(o.s)}</span></span></div>`).join(''), 'لسه مفيش مبيعات.')}
+${box('المخزون المنخفض', 'stock', low.map(x => `<div class="row line"><span>${esc(x.n)}</span><span class="tag">${x.q}</span></div>`).join(''), 'مفيش نواقص.')}</div>`;
   },
   pos() {
     const cats = ['الكل', ...new Set(db.menu.map(m => m.c))];
@@ -241,10 +267,10 @@ const HELP = {
   settings:'دوس «تنزيل نسخة» كل أسبوع عشان بياناتك متضيعش.'
 };
 function render() {
-  $('#nav').innerHTML = `<b><img src="${LOGO}" alt="${esc(db.name)}" style="width:120px;display:block;margin:auto"></b>` + Object.entries(pages).map(([k, [l, d]]) => `<button class="${page === k ? 'on' : ''}" data-act="go" data-v="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${l}</button>`).join('');
+  $('#nav').innerHTML = `<b><img src="${LOGO}" alt="${esc(db.name)}" style="width:120px;display:block;margin:auto"></b>` + Object.entries(pages).map(([k, [l, d]]) => `${({ home:'نظرة عامة', pos:'المبيعات', fixes:'المحل' })[k] ? `<i>${({ home:'نظرة عامة', pos:'المبيعات', fixes:'المحل' })[k]}</i>` : ''}<button class="${page === k ? 'on' : ''}" data-act="go" data-v="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${l}</button>`).join('');
   $('#title').textContent = pages[page][0];
   $('#date').textContent = new Date().toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' });
-  $('#app').innerHTML = `<div class="help">${HELP[page]}</div>` + views[page]();
+  $('#app').innerHTML = `${page === 'home' ? '' : `<div class="help">${HELP[page]}</div>`}` + views[page]();
 }
 
 document.addEventListener('click', e => {
